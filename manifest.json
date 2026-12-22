@@ -1,0 +1,30 @@
+{
+  "manifest_version": 3,
+  "name": "Codex 凭证导出助手",
+  "short_name": "Codex Auth",
+  "version": "1.0.0",
+  "description": "纯本地从已登录的 ChatGPT 会话导出 Codex auth.json，并提供 Windows / macOS 一键部署命令。",
+  "permissions": [
+    "downloads"
+  ],
+  "host_permissions": [
+    "https://chatgpt.com/*"
+  ],
+  "action": {
+    "default_popup": "popup/popup.html",
+    "default_title": "Codex 凭证导出助手",
+    "default_icon": {
+      "16": "icons/icon-16.png",
+      "48": "icons/icon-48.png",
+      "128": "icons/icon-128.png"
+    }
+  },
+  "background": {
+    "service_worker": "background.js"
+  },
+  "icons": {
+    "16": "icons/icon-16.png",
+    "48": "icons/icon-48.png",
+    "128": "icons/icon-128.png"
+  }
+}

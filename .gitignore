@@ -1,0 +1,17 @@
+# OS generated files
+.DS_Store
+Thumbs.db
+Desktop.ini
+
+# Editor directories
+.vscode/
+.idea/
+
+# Sensitive exported credentials & packaged artifacts
+auth.json
+*.zip
+*.crx
+*.pem
+
+# Dependencies (if added later)
+node_modules/
