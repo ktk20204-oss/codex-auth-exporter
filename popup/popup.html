@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Codex 凭证导出助手</title>
+  <link rel="stylesheet" href="popup.css">
+</head>
+
+<body>
+  <div class="app">
+    <!-- Header -->
+    <header class="header">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"
+            stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 4v10" />
+            <path d="M8 10l4 4 4-4" />
+            <path d="M5 15.5V17a3 3 0 0 0 3 3h8a3 3 0 0 0 3-3v-1.5" />
+          </svg>
+        </div>
+        <div class="brand-meta">
+          <div class="brand-title-row">
+            <h1>Codex 凭证导出助手</h1>
+            <span class="version-pill">v1.0.0</span>
+          </div>
+          <p class="brand-sub">本地导出 ChatGPT 会话至 Codex</p>
+        </div>
+      </div>
+      <button id="btn-refresh" class="icon-btn" type="button" title="重新检测登录状态" aria-label="重新检测登录状态">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+          stroke-linecap="round" stroke-linejoin="round">
+          <path d="M21 12a9 9 0 1 1-2.64-6.36" />
+          <polyline points="21 3 21 9 15 9" />
+        </svg>
+      </button>
+    </header>
+
+    <!-- Main -->
+    <main class="main">
+      <!-- State: Loading -->
+      <section id="state-loading" class="state-panel is-active" aria-live="polite">
+        <div class="card center-card loading-card">
+          <div class="spinner" aria-hidden="true"></div>
+          <p class="loading-text">正在检测本地 ChatGPT 会话...</p>
+        </div>
+      </section>
+
+      <!-- State: Unauthorized -->
+      <section id="state-unauthorized" class="state-panel">
+        <div class="card center-card">
+          <div class="status-badge-icon is-warning" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+              stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="8" r="4" />
+              <path d="M4 20c0-3.8 3.6-6.5 8-6.5s8 2.7 8 6.5" />
+            </svg>
+          </div>
+          <h2 class="state-title">未检测到 ChatGPT 登录</h2>
+          <p class="state-desc">请先在当前浏览器中登录 ChatGPT 网页版，扩展将仅在本地读取会话凭证并生成 <code>auth.json</code>。</p>
+          <button id="btn-login" class="btn btn-primary" type="button">
+            <span>前往 ChatGPT 登录</span>
+            <svg class="btn-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+              stroke-linecap="round" stroke-linejoin="round">
+              <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6" />
+              <polyline points="15 3 21 3 21 9" />
+              <line x1="10" y1="14" x2="21" y2="3" />
+            </svg>
+          </button>
+          <button id="btn-retry-unauth" class="btn btn-ghost" type="button">我已登录，重新检测</button>
+        </div>
+      </section>
+
+      <!-- State: Error -->
+      <section id="state-error" class="state-panel">
+        <div class="card center-card">
+          <div class="status-badge-icon is-danger" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+              stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="9" />
+              <line x1="12" y1="8" x2="12" y2="12" />
+              <line x1="12" y1="16" x2="12.01" y2="16" />
+            </svg>
+          </div>
+          <h2 class="state-title">会话检测异常</h2>
+          <p id="error-message" class="state-desc">无法连接到 ChatGPT 服务，请稍后重试。</p>
+          <button id="btn-retry-error" class="btn btn-primary" type="button">重新检测</button>
+          <button id="btn-open-chatgpt-error" class="btn btn-ghost" type="button">打开 ChatGPT 页面</button>
+        </div>
+      </section>
+
+      <!-- State: Authorized -->
+      <section id="state-authorized" class="state-panel">
+        <!-- Account Card -->
+        <div class="card profile-card">
+          <div class="profile-top">
+            <div class="avatar-wrap">
+              <img id="user-avatar" class="avatar-img" src="" alt="用户头像">
+              <div id="user-avatar-fallback" class="avatar-fallback" aria-hidden="true">C</div>
+            </div>
+            <div class="profile-text">
+              <h2 id="user-name" class="profile-name">读取中...</h2>
+              <p id="user-email" class="profile-email">读取中...</p>
+            </div>
+            <span id="badge-plan" class="plan-pill plan-free">FREE</span>
+          </div>
+
+          <div class="meta-divider"></div>
+
+          <div class="meta-list">
+            <div class="meta-row">
+              <span class="meta-label">登录状态</span>
+              <span class="meta-value status-ok">
+                <span class="status-dot" aria-hidden="true"></span>
+                会话有效
+              </span>
+            </div>
+            <div class="meta-row">
+              <span class="meta-label">有效期至</span>
+              <span id="token-expires" class="meta-value mono">-</span>
+            </div>
+            <div class="meta-row">
+              <span class="meta-label">剩余时间</span>
+              <span id="token-countdown" class="meta-value mono countdown-ok">-</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Primary Action -->
+        <button id="btn-download" class="btn btn-primary btn-download" type="button">
+          <svg class="btn-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1"
+            stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+            <polyline points="7 10 12 15 17 10" />
+            <line x1="12" y1="15" x2="12" y2="3" />
+          </svg>
+          <span>导出 auth.json</span>
+        </button>
+
+        <!-- Quick Deploy Card -->
+        <div class="card deploy-card">
+          <div class="deploy-header">
+            <h3 class="card-title">快速部署到 Codex</h3>
+          </div>
+          <div class="os-tabs" role="tablist" aria-label="选择系统终端">
+            <button type="button" class="os-tab is-active" data-os="ps" role="tab" aria-selected="true">PowerShell</button>
+            <button type="button" class="os-tab" data-os="cmd" role="tab" aria-selected="false">CMD</button>
+            <button type="button" class="os-tab" data-os="unix" role="tab" aria-selected="false">macOS / Linux</button>
+          </div>
+          <pre class="cmd-box"><code id="deploy-command"></code></pre>
+          <div class="deploy-footer">
+            <p class="deploy-caption">下载完成后粘贴到终端执行，将自动覆盖至 Codex 配置目录，重启 Codex 即可生效。</p>
+            <button id="btn-copy-cmd" class="btn btn-secondary btn-copy" type="button">
+              <svg class="btn-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                stroke-linecap="round" stroke-linejoin="round">
+                <rect x="9" y="9" width="13" height="13" rx="2" ry="2" />
+                <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" />
+              </svg>
+              <span id="copy-cmd-label">复制命令</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Collapsible Privacy & Guide -->
+        <details class="card accordion-card">
+          <summary class="accordion-summary">
+            <span>隐私与使用说明</span>
+            <svg class="accordion-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+              stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="6 9 12 15 18 9" />
+            </svg>
+          </summary>
+          <div class="accordion-body">
+            <ul class="info-list">
+              <li><strong>纯本地处理：</strong>仅向 <code>chatgpt.com</code> 读取当前会话，无任何第三方服务器上传或埋点。</li>
+              <li><strong>目标路径：</strong>Windows 为 <code>%USERPROFILE%\.codex\auth.json</code>；macOS / Linux 为 <code>~/.codex/auth.json</code>。</li>
+              <li><strong>安全提示：</strong>导出的 <code>auth.json</code> 含明文 <code>access_token</code>，请勿泄露或提交到仓库；Token 过期后重新导出覆盖即可。</li>
+            </ul>
+          </div>
+        </details>
+      </section>
+    </main>
+
+    <!-- Footer -->
+    <footer class="footer">
+      <svg class="footer-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+        stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
+        <path d="m9 12 2 2 4-4" />
+      </svg>
+      <span>纯本地沙盒处理 · 数据不上云</span>
+    </footer>
+
+    <!-- Floating Toast -->
+    <div id="toast" class="toast" role="status" aria-live="polite">
+      <span id="toast-message">操作成功</span>
+    </div>
+  </div>
+
+  <script src="popup.js"></script>
+</body>
+
+</html>
